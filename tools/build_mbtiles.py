@@ -29,22 +29,26 @@ if __name__ == "__main__":
         urllib_req = "wget https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar"
         subprocess.run(urllib_req, shell=True, check=True)
 
-    # Run planetiler
+    # Run planetiler with 6GB heap and sparse nodemap for low-RAM environment (GitHub Actions 7GB limit)
     cmd = [
-        "java", "-Xmx12g", "-jar", "planetiler.jar",
+        "java", "-Xmx6g", "-jar", "planetiler.jar",
         f"--osm-path={pbf_path}",
         f"--output={mbtiles_path}",
         "--force",
+        "--nodemap-type=sparse",
         f"--minzoom={minzoom}",
         f"--maxzoom={maxzoom}"
     ]
     
     print(f"Running planetiler: {' '.join(cmd)}")
-    subprocess.run(cmd, check=True)
+    try:
+        subprocess.run(cmd, check=True)
+    except subprocess.CalledProcessError as e:
+        print(f"Planetiler failed with exit code {e.returncode}")
+        sys.exit(1)
     
     # Check size
     size_mb = os.path.getsize(mbtiles_path) / (1024 * 1024)
     print(f"Output size: {size_mb:.2f} MB")
     if size_mb > config['file_size_limit_mb']:
         print(f"WARNING: File size exceeds limit ({config['file_size_limit_mb']} MB)")
-        # In a full implementation, we'd split by bounds here.
