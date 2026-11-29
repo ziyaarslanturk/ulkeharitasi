@@ -1,0 +1,38 @@
+name: Validate Catalog
+
+on:
+  push:
+    paths:
+      - 'maps.json'
+  pull_request:
+    paths:
+      - 'maps.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+          
+      - name: Validate maps.json
+        run: |
+          python -c "
+          import json, sys
+          try:
+              with open('maps.json') as f:
+                  data = json.load(f)
+              assert 'packages' in data, 'Missing packages key'
+              for p in data['packages']:
+                  assert 'id' in p, 'Package missing id'
+                  assert 'url' in p, 'Package missing url'
+                  assert 'size_bytes' in p and p['size_bytes'] < 1024*1024*1024*1.5, 'Size exceeds 1.5GB'
+              print('maps.json is valid')
+          except Exception as e:
+              print(f'Validation failed: {e}')
+              sys.exit(1)
+          "
