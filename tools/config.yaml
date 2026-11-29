@@ -1,22 +1,11 @@
-# Map Generation Config
-max_file_size_mb: 300
-contact_email: "ziya.arslanturk28@gmail.com"
-
-# Zoom limits
-world_base:
-  min_zoom: 0
-  max_zoom: 7
-country_land:
-  min_zoom: 8
-  max_zoom: 10
-region_detail:
-  min_zoom: 11
-  max_zoom: 13
-tr_city_detail:
-  min_zoom: 14
-  max_zoom: 14
-
-regions:
-  - id: "TR-34"
-    name: "Istanbul"
-    pbf_url: "https://download.geofabrik.de/europe/turkey/marmara-latest.osm.pbf"
+# config.yaml
+zoom:
+  min: 0
+  max: 14
+file_size_limit_mb: 1500 # max 1.5 GB per file (GitHub allows 2 GiB)
+countries:
+  TR: "europe/turkey"
+  DE: "europe/germany"
+  US: "north-america/us"
+  RU: "russia"
+  # Add other mappings to Geofabrik later as needed

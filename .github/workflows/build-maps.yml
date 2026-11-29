@@ -1,0 +1,68 @@
+name: Build Offline Maps
+
+on:
+  workflow_dispatch:
+    inputs:
+      country_code:
+        description: 'Country Code (e.g. TR, DE)'
+        required: true
+        default: 'TR'
+      min_zoom:
+        description: 'Minimum Zoom'
+        required: false
+        default: '0'
+      max_zoom:
+        description: 'Maximum Zoom'
+        required: false
+        default: '14'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Download PBF
+        run: python tools/download_pbf.py ${{ github.event.inputs.country_code }}
+        
+      - name: Build MBTiles
+        run: python tools/build_mbtiles.py ${{ github.event.inputs.country_code }}
+        
+      - name: Make Catalog
+        run: python tools/make_catalog.py ${{ github.event.inputs.country_code }}
+        
+      - name: Upload Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/upload_release.py ${{ github.event.inputs.country_code }}
+        
+      - name: Commit Catalog
+        run: |
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+          git add maps.json
+          git commit -m "Update maps.json for ${{ github.event.inputs.country_code }}" || echo "No changes to commit"
+          git push
+          
+      - name: Cleanup Work Dir
+        if: always()
+        run: rm -rf work/
