@@ -34,22 +34,24 @@ if __name__ == "__main__":
     sha256 = get_sha256(mbtiles_path)
     version = int(time.time())
     
-    # Load existing maps.json if exists
+    # Mevcut maps.json dosyasını güvenli şekilde yükle
     catalog = []
     if os.path.exists('maps.json'):
-        with open('maps.json', 'r') as f:
+        with open('maps.json', 'r', encoding='utf-8') as f:
             try:
-                catalog = json.load(f)
-            except:
-                pass
+                loaded = json.load(f)
+                if isinstance(loaded, list):
+                    catalog = [item for item in loaded if isinstance(item, dict)]
+                elif isinstance(loaded, dict) and isinstance(loaded.get('maps'), list):
+                    catalog = [item for item in loaded['maps'] if isinstance(item, dict)]
+            except Exception as e:
+                print(f"Warning: Could not parse existing maps.json ({e}), creating new list.")
+                catalog = []
                 
-    # Update or add
-    found = False
-    
     entry = {
         "id": code,
         "name": names.get(code, {'tr': code, 'en': code}),
-        "bbox": [-180, -90, 180, 90], # We can extract this from mbtiles if needed, but planetiler bounds will cover the country.
+        "bbox": [-180, -90, 180, 90],
         "minzoom": 0,
         "maxzoom": 14,
         "size": size,
@@ -59,8 +61,9 @@ if __name__ == "__main__":
         "license": "© OpenStreetMap contributors (ODbL), © OpenMapTiles"
     }
     
+    found = False
     for i, e in enumerate(catalog):
-        if e['id'] == code:
+        if e.get('id') == code:
             catalog[i] = entry
             found = True
             break
