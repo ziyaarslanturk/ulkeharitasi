@@ -13,8 +13,9 @@ if __name__ == "__main__":
     with open('tools/config.yaml', 'r') as f:
         config = yaml.safe_load(f)
         
-    minzoom = config['zoom']['min']
-    maxzoom = config['zoom']['max']
+    # YAML inputlarından gelirse onları al, yoksa config.yaml'dakini kullan
+    minzoom = os.environ.get('MIN_ZOOM') or config['zoom']['min']
+    maxzoom = os.environ.get('MAX_ZOOM') or config['zoom']['max']
     
     pbf_path = f"work/{code}.osm.pbf"
     mbtiles_path = f"work/{code}.mbtiles"
@@ -26,16 +27,17 @@ if __name__ == "__main__":
     # Download planetiler if not exists
     if not os.path.exists("planetiler.jar"):
         print("Downloading Planetiler...")
-        urllib_req = "wget https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar"
+        urllib_req = "wget -q https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar"
         subprocess.run(urllib_req, shell=True, check=True)
 
-    # Run planetiler with 6GB heap and sparse nodemap for low-RAM environment (GitHub Actions 7GB limit)
+    # GitHub Actions (7GB RAM) için güvenli bellek ve disk ayarları
     cmd = [
-        "java", "-Xmx6g", "-jar", "planetiler.jar",
+        "java", "-Xmx5g", "-jar", "planetiler.jar",
         f"--osm-path={pbf_path}",
         f"--output={mbtiles_path}",
         "--force",
-        "--nodemap-type=sparse",
+        "--nodemap-type=sortedtable",
+        "--nodemap-storage=mmap",
         f"--minzoom={minzoom}",
         f"--maxzoom={maxzoom}"
     ]
