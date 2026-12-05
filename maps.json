@@ -1,18 +1,25 @@
-{
-  "version": 1,
-  "last_updated": "2026-11-29T00:00:00Z",
-  "packages": [
-    {
-      "id": "TR-34",
-      "name": {"tr": "Istanbul", "en": "Istanbul", "de": "Istanbul", "ru": "Стамбул", "ar": "إسطنبول"},
-      "bbox": [27.97, 40.80, 29.95, 41.57],
-      "minzoom": 0,
-      "maxzoom": 14,
-      "size_bytes": 15000000,
-      "sha256": "",
-      "url": "https://github.com/ziyaarslanturk/ulkeharitasi/releases/download/maps-tr-v1/TR-34.mbtiles",
-      "version": 1,
-      "license": "ODbL"
-    }
-  ]
-}
+[
+  {
+    "id": "TR",
+    "name": {
+      "tr": "Türkiye",
+      "en": "Turkey",
+      "de": "Türkei",
+      "ru": "Турция",
+      "ar": "تركيا"
+    },
+    "bbox": [
+      -180,
+      -90,
+      180,
+      90
+    ],
+    "minzoom": 0,
+    "maxzoom": 14,
+    "size": 951607296,
+    "sha256": "47c82a50d3900899a8f5ee1a85bea547ba5a01a0487fa26b8e03766ac151d1ad",
+    "url": "https://github.com/ziyaarslanturk/ulkeharitasi/releases/download/maps-tr-v1/TR.mbtiles",
+    "version": 1796485071,
+    "license": "© OpenStreetMap contributors (ODbL), © OpenMapTiles"
+  }
+]
