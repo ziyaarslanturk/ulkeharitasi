@@ -1,6 +1,7 @@
 """PBF -> mbtiles (OpenMapTiles şeması, Planetiler). İl/ızgara kesimleri osmium ile tek geçişte yapılır."""
 import json
 import os
+import resource
 import shutil
 import sqlite3
 import subprocess
@@ -39,6 +40,17 @@ def validate_mbtiles(path):
         raise BuildError(f"mbtiles okunamadı: {e}")
 
 
+def _mem_avail():
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemAvailable"):
+                    return f"{int(line.split()[1]) / 1048576:.1f} GB"
+    except OSError:
+        pass
+    return "?"
+
+
 class Builder:
     def __init__(self, cfg, work, jar=None, runner=None):
         self.cfg = cfg
@@ -51,8 +63,12 @@ class Builder:
     # ----- yardımcı -----
     def _subprocess(self, cmd, cwd=None, timeout=None):
         log.info("$ %s", " ".join(cmd))
+        pre = None
+        if cmd[0] == "osmium":  # bellek tavanı: runner'ı çökertmek yerine osmium hata versin
+            cap = int(float(self.cfg["limits"].get("osmium_mem_gb", 4)) * 1024 ** 3)
+            pre = lambda: resource.setrlimit(resource.RLIMIT_AS, (cap, cap))  # noqa: E731
         try:
-            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, preexec_fn=pre)
         except subprocess.TimeoutExpired:
             raise BuildError(f"zaman aşımı: {cmd[0]}")
         except FileNotFoundError:
@@ -68,6 +84,7 @@ class Builder:
         todo = [p for p in parts if p.clip]
         if not todo or not self.have_osmium:
             return {}
+        log.info("kesim: %s (bellek boş: %s)", ",".join(p.id for p in todo), _mem_avail())
         out_dir = os.path.join(self.work, "clips")
         shutil.rmtree(out_dir, ignore_errors=True)
         os.makedirs(out_dir)
