@@ -58,6 +58,9 @@ class FakeBuilder(Builder):
         self.calls = []
         self.have_osmium = False
 
+    def preflight(self):
+        pass
+
     def build(self, part, src, bounds, maxzoom, out):
         self.calls.append((part.id, maxzoom, bounds))
         n = self.nbytes(part.id, maxzoom) if callable(self.nbytes) else self.nbytes
@@ -307,3 +310,30 @@ def test_gh_publisher_commands(tmp_path):
     pub.put_asset("maps-TR", "TR-34-1.mbtiles", str(f))
     assert any(c[:2] == ["release", "create"] and "--latest=false" in c for c in calls)
     assert assets == {"TR-34-1.mbtiles": 10}
+
+
+def test_preflight_detects_old_java(tmp_path):
+    from types import SimpleNamespace
+    jar = tmp_path / "p.jar"
+    jar.write_bytes(b"x")
+
+    def runner(cmd, cwd=None, timeout=None):
+        raise BuildError("java hata kodu 1:\nYou are using Java 21 but Planetiler requires 25 or later. Install a newer Java")
+
+    b = Builder(cfg_for("http://x"), str(tmp_path), jar=str(jar), runner=runner)
+    with pytest.raises(BuildError, match="Java sürümü"):
+        b.preflight()
+
+
+def test_run_aborts_before_download_when_preflight_fails(fake, tmp_path):
+    populate(fake)
+    cfg = cfg_for(fake.base, countries=["DE"])
+    work = str(tmp_path / "work")
+
+    class Bad(FakeBuilder):
+        def preflight(self):
+            raise BuildError("Java sürümü yetersiz")
+
+    r, _ = make_runner(cfg, fake.base, tmp_path, builder=Bad(cfg, work))
+    r.run()
+    assert not [1 for m, p in fake.hits if p.endswith(".osm.pbf") and m == "GET"]

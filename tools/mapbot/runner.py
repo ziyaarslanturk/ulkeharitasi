@@ -65,6 +65,13 @@ class Runner:
             log.error("%s", e)
             return self._summary("dizin alınamadı")
         self.planner = Planner(self.cfg, self.idx, self.regions, self._size_mb)
+        if not self.dry_run:
+            try:
+                self.builder.preflight()
+            except BuildError as e:
+                self.errors.append(str(e))
+                log.error("%s", e)
+                return self._summary("ön kontrol başarısız (indirme yapılmadı)")
 
         order = [c for c in self.cfg.countries if not self.only or c in self.only]
         handled = set()
@@ -159,8 +166,9 @@ class Runner:
 
     def _pending(self, cs):
         now = self.clock()
+        retry = bool(os.environ.get("MAPBOT_RETRY"))
         return [pid for pid, p in sorted(cs["parts"].items())
-                if p.get("status") == "pending" or (p.get("status") == "failed" and now >= p.get("next_try", 0))]
+                if p.get("status") == "pending" or (p.get("status") == "failed" and (retry or now >= p.get("next_try", 0)))]
 
     def _merge_plan(self, cs, parts):
         old = cs["parts"]

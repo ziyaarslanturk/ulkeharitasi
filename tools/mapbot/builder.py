@@ -78,6 +78,18 @@ class Builder:
             raise BuildError(f"{cmd[0]} hata kodu {p.returncode}:\n{tail}")
         return p
 
+    def preflight(self):
+        """Uzun işlere başlamadan Java/Planetiler uyumunu denetler (ör. 'Java 25 gerekli')."""
+        if not os.path.exists(self.jar):
+            raise BuildError(f"planetiler.jar bulunamadı: {self.jar}")
+        try:
+            self._run(["java", "-jar", self.jar, "--help"], cwd=self.work, timeout=180)
+        except BuildError as e:
+            msg = str(e)
+            if "Java" in msg and ("newer" in msg or "requires" in msg or "UnsupportedClassVersion" in msg):
+                raise BuildError("Java sürümü Planetiler için yetersiz: " + msg.replace("\n", " ")[:300])
+            log.warning("planetiler ön kontrol uyarısı: %s", msg.splitlines()[0] if msg else "?")
+
     # ----- kesim -----
     def clip(self, src_pbf, parts):
         """{part_id: pbf_yolu}. osmium yoksa {} (Planetiler --bounds ile kendisi süzer)."""
