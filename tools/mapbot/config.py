@@ -15,6 +15,7 @@ DEFAULTS = {
         "max_total_gb": 150,
         "max_parts_per_country": 150,
         "disk_factor": 6,
+        "clip_batch": 6,
     },
     "download": {
         "max_mbps": 24,

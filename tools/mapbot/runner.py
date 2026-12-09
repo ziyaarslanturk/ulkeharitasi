@@ -291,20 +291,26 @@ class Runner:
                 hdr = read_header(src)
             except Exception as err:
                 log.warning("%s: PBF başlığı okunamadı: %s", ex_id, err)
-            objs = []
-            for c, pid in items:
-                p = self.state.country(c)["parts"][pid]
-                objs.append(SimpleNamespace(id=pid, clip=p.get("clip")))
-            try:
-                clips = self.builder.clip(src, objs)
-            except BuildError as err:
-                self._fail_items(items, err)
-                return
-            for c, pid in sorted(items, key=lambda x: x[1]):
+            ordered = sorted(items, key=lambda x: x[1])
+            batch_n = max(1, int(self.cfg["limits"].get("clip_batch", 6)))
+            for i in range(0, len(ordered), batch_n):
                 if self.clock() > self.deadline - TIME_MARGIN:
                     log.info("süre dolmak üzere, kalan parçalar sonraki çalışmaya bırakıldı")
                     break
-                self._build_one(c, pid, src, clips.get(pid), hdr, tag)
+                batch = ordered[i:i + batch_n]
+                objs = [SimpleNamespace(id=pid, clip=self.state.country(c)["parts"][pid].get("clip"))
+                        for c, pid in batch]
+                try:
+                    clips = self.builder.clip(src, objs)
+                except BuildError as err:
+                    # osmium başarısız (bellek vb.): Planetiler tam dosyadan --bounds ile süzsün
+                    log.warning("osmium kesimi başarısız, doğrudan Planetiler kullanılacak: %s", str(err)[:200])
+                    clips = {}
+                for c, pid in batch:
+                    if self.clock() > self.deadline - TIME_MARGIN:
+                        break
+                    self._build_one(c, pid, src, clips.get(pid), hdr, tag)
+                shutil.rmtree(os.path.join(self.work, "clips"), ignore_errors=True)
         finally:
             rm(src)
             shutil.rmtree(os.path.join(self.work, "clips"), ignore_errors=True)

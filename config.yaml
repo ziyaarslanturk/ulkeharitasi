@@ -15,6 +15,7 @@ limits:
   max_pbf_mb: 1800           # tek işte işlenecek en büyük ham kaynak
   max_total_gb: 150          # tüm paketlerin toplam bütçesi (dolunca yeni parça eklenmez)
   max_parts_per_country: 150
+  clip_batch: 6              # osmium tek seferde en fazla bu kadar parça keser (bellek için)
   disk_factor: 6             # gereken boş disk = kaynak boyutu x bu
 
 download:
