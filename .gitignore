@@ -1,5 +1,6 @@
-*.mbtiles
-*.pbf
 work/
+*.pbf
+*.mbtiles
+*.part
 __pycache__/
-*.jar
+.pytest_cache/

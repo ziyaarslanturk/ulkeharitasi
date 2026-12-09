@@ -1,0 +1,68 @@
+# Harita botu ayarları. Çoğu zaman dokunmanız gerekmez.
+repo: ziyaarslanturk/ulkeharitasi        # GITHUB_REPOSITORY tanımlıysa o kullanılır
+license: "© OpenStreetMap contributors (ODbL), © OpenMapTiles"
+
+zoom:
+  min: 0
+  max: 14            # başlangıç hedefi
+  floor: 12          # boyut sığmazsa parça bazında en fazla buraya kadar düşer
+  # ham PBF boyutuna göre tahmini mbtiles çarpanı (planlama için)
+  size_ratio: {14: 1.2, 13: 0.65, 12: 0.35}
+
+limits:
+  file_size_limit_mb: 1500   # GitHub dosya sınırı 2 GiB; güvenli pay
+  part_target_mb: 1100       # planlanan parça boyutu (bunu aşan ülke bölünür)
+  max_pbf_mb: 1800           # tek işte işlenecek en büyük ham kaynak
+  max_total_gb: 150          # tüm paketlerin toplam bütçesi (dolunca yeni parça eklenmez)
+  max_parts_per_country: 150
+  disk_factor: 6             # gereken boş disk = kaynak boyutu x bu
+
+download:
+  max_mbps: 24               # megabit/sn, tek bağlantı (~3 MB/sn)
+  min_gap_seconds: 20        # iki dosya indirmesi arasında bekleme
+  head_gap_seconds: 1.5      # boyut/md5 sorguları arasında bekleme
+  daily_cap_gb: 60           # günlük indirme tavanı; dolunca ertesi güne bırakır
+  retries: 5
+  backoff_base_seconds: 10
+  max_wait_seconds: 900
+  force_ipv4: true
+  user_agent: "ulkeharitasi-mapbot/1.0"
+  index_url: "https://download.geofabrik.de/index-v1-nogeom.json"
+  # Birincil kaynak Geofabrik; hata verirse sırayla bunlar denenir ({path} = ör. asia/turkey).
+  # Adres yoksa (404) sessizce atlanır.
+  mirrors:
+    - "https://download.openstreetmap.fr/extracts/{path}-latest.osm.pbf"
+    - "https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/{path}-latest.osm.pbf"
+
+schedule:
+  run_minutes: 330           # tek çalışmanın en fazla süresi (altı saatlik sınırın altında)
+  recheck_days: 7            # bitmiş ülkelerde değişiklik kontrol aralığı (md5 kontrolü, çok hafif)
+  min_rebuild_days: 45       # bir paketi en sık bu kadar günde bir yeniler
+  fail_backoff_hours: [1, 6, 24, 72]
+  commit_every_parts: 15     # maps.json bu kadar parçada bir depoya işlenir
+
+planetiler:
+  heap_gb: 6
+  timeout_minutes: 240
+
+# Önce Türkiye, sonra büyük ülkeler, sonra alfabetik
+countries: [   # kodlar tırnaklı: YAML'da NO (Norveç) tırnaksız 'false' olur
+  "TR", "DE", "US", "RU", "AE", "AF", "AL", "AM", "AR", "AT",
+  "AU", "AZ", "BA", "BD", "BE", "BG", "BH", "BR", "BY", "CA",
+  "CH", "CL", "CN", "CO", "CY", "CZ", "DK", "DZ", "EE", "EG",
+  "ES", "FI", "FR", "GB", "GE", "GR", "HR", "HU", "ID", "IE",
+  "IL", "IN", "IQ", "IR", "IS", "IT", "JO", "JP", "KE", "KG",
+  "KR", "KW", "KZ", "LB", "LK", "LT", "LU", "LV", "MA", "MD",
+  "ME", "MK", "MN", "MT", "MX", "MY", "NL", "NO", "NP", "NZ",
+  "OM", "PE", "PH", "PK", "PL", "PT", "QA", "RO", "RS", "SA",
+  "SE", "SG", "SI", "SK", "SY", "TH", "TJ", "TN", "TZ", "UA",
+  "UZ", "VN", "XK", "YE", "ZA",
+]
+
+country_options:
+  TR: {split: provinces}   # il bazında (data/regions.json kutularıyla)
+  DE: {split: provinces}   # kaynak büyükse Geofabrik eyalet dosyalarına bölünür
+  US: {split: provinces}
+  RU: {split: provinces}
+  # Örnek: eşleşme yanlışsa elle sabitle
+  # XX: {extract: "geofabrik-id"}
